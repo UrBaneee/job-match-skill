@@ -1,0 +1,16 @@
+{
+  "_help": "Copy to profile.json and fill in. title_include is REQUIRED: a regex of the real job-title words for the roles you want (e.g. \"registered nurse|\\\\brn\\\\b|nurse practitioner\"). title_exclude drops titles you never want. auto_reject_title are titles harvest.py rejects without reading (set to \"\" for none). Set the three exclude_* flags to match your own status: a US citizen should set exclude_citizenship_or_clearance to false; someone with a PhD should set exclude_phd_required to false; set us_only to false to skip the location filter and judge location yourself.",
+  "title_include": "",
+  "title_exclude": "",
+  "auto_reject_title": "",
+  "title_include_loose": "",
+  "da_family": {
+    "enabled": false,
+    "title": "",
+    "jd_terms": ""
+  },
+  "us_only": true,
+  "exclude_citizenship_or_clearance": false,
+  "exclude_phd_required": false,
+  "exclude_staffing_reposts": true
+}

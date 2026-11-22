@@ -84,7 +84,7 @@ Deprioritized (verified live but low relevance: generic ops/support roles, not A
 
 **Duplicate-posting trap**: some ATS boards list the same req twice under slightly different job IDs (e.g. TRM Labs "Agent Engineer" and "AI Agent Engineer" postings on 2026-07-25 had identical requirements text). Dedupe by requirements content, not just title, before evaluating both.
 
-Use `curl -s <url> | python3 -c ...` or WebFetch; cache nothing, since postings change daily.
+Use `curl -s <url> | python3 -c ...` or your agent's page-fetch tool (`WebFetch` in Claude Code); cache nothing, since postings change daily.
 
 ### Date-filter before paying for full JDs
 
@@ -110,7 +110,7 @@ Titles still get filtered against `JD_KEYWORDS.md` as before; do that in the sam
 
 ## Source type 2: Web search (discovery of companies you don't know)
 
-WebSearch with role terms from JD_KEYWORDS.md plus freshness and ATS site filters:
+Run a web search (the `WebSearch` tool in Claude Code, or your agent's equivalent) with role terms from JD_KEYWORDS.md plus freshness and ATS site filters:
 
 - `"forward deployed engineer" site:jobs.ashbyhq.com OR site:boards.greenhouse.io OR site:jobs.lever.co`
 - `"AI evaluation engineer" OR "LLM evaluation" hiring 2026`
@@ -126,7 +126,7 @@ Search hits from LinkedIn/Indeed/Glassdoor usually 403 on fetch. **Chase the sam
 **These are discovery layers only. Never evaluate or report a posting straight from an aggregator.** Aggregators re-host/re-index; the JD text may be stale or truncated, and the "Apply" link is what matters. Use them to surface company names and role families you don't already track, then chase the link back to the employer's own ATS (source type 1) and fetch/evaluate the full JD from there.
 
 - **Hacker News Who's Hiring** (current month): fetch via Algolia at `https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring&query=hiring` to find the thread id, then `https://hn.algolia.com/api/v1/items/<id>`. Grep comments for role keywords plus US/remote.
-- **fastaijobs.com**: AI-specific job aggregator (Supabase-backed). Its `robots.txt` blocks `/api/` and default crawlers (`Disallow: /` for `User-Agent: *`) but explicitly allows named bots including ClaudeBot on the rendered pages. **Never call its API directly, only fetch the allowed HTML pages.** Useful filtered entry points (WebFetch, since it's a JS app; the raw HTML won't have content):
+- **fastaijobs.com**: AI-specific job aggregator (Supabase-backed). Its `robots.txt` blocks `/api/` and default crawlers (`Disallow: /` for `User-Agent: *`) but explicitly allows named bots including ClaudeBot on the rendered pages. **Never call its API directly, only fetch the allowed HTML pages.** Useful filtered entry points (use a page-fetch or browser tool, since it's a JS app and the raw HTML won't have content):
   - `https://www.fastaijobs.com/jobs/role/forward-deployed-engineer`
   - `https://www.fastaijobs.com/jobs/role/solutions-engineer`
   - `https://www.fastaijobs.com/jobs/role/customer-engineer`
@@ -135,14 +135,14 @@ Search hits from LinkedIn/Indeed/Glassdoor usually 403 on fetch. **Chase the sam
   - `https://www.fastaijobs.com/jobs/role/ml-engineer`
   - `https://www.fastaijobs.com/jobs/role/mlops-infra-engineer`
   - (full role list at `https://www.fastaijobs.com/sitemap.xml`)
-  Each page renders company, title, location, post date, and a direct ATS "Apply" link (greenhouse/lever/ashby). WebFetch only surfaces the first handful of rendered rows (no pagination/infinite-scroll support), so treat each page as a "what's newest today" skim, not exhaustive coverage. Pull out companies not already in the verified-slug list above, then fetch their board via source type 1.
-- **Wellfound (AngelList)**: `https://wellfound.com/role/r/<slug>` browse pages sometimes fetchable; otherwise use Browser pane.
-- **Work at a Startup (YC)**: `https://www.workatastartup.com/companies?query=...`, use Browser pane if fetch is blocked.
+  Each page renders company, title, location, post date, and a direct ATS "Apply" link (greenhouse/lever/ashby). A plain page fetch only surfaces the first handful of rendered rows (no pagination/infinite-scroll support), so treat each page as a "what's newest today" skim, not exhaustive coverage. Pull out companies not already in the verified-slug list above, then fetch their board via source type 1.
+- **Wellfound (AngelList)**: `https://wellfound.com/role/r/<slug>` browse pages sometimes fetchable; otherwise use a browser tool (see Source type 4).
+- **Work at a Startup (YC)**: `https://www.workatastartup.com/companies?query=...`, use a browser tool if fetch is blocked (see Source type 4).
 - **RemoteOK / WeWorkRemotely**: fetchable HTML/JSON (`https://remoteok.com/api`), filter US-eligible.
 
-## Source type 4: Browser pane (last resort, JS-heavy boards)
+## Source type 4: Browser tool (last resort, JS-heavy boards)
 
-For LinkedIn Jobs / Indeed / a specific company portal that blocks curl: `preview_start`/`navigate` plus `get_page_text`. Costlier, so use for high-value leads only, not bulk discovery.
+For LinkedIn Jobs / Indeed / a specific company portal that blocks curl: open the page and read its text with whatever browser tool your agent has (in Claude Code: the built-in browser pane, `preview_start`/`navigate` then `get_page_text`; in other agents: a browser MCP server or browser tool). Costlier, so use for high-value leads only, not bulk discovery.
 
 ## Practical notes
 
@@ -174,3 +174,52 @@ Measured baseline 2026-08-10 on the AI/tech roster: 45 companies, 6,067 open job
 A 404 only means *that slug on that ATS* does not exist. It does **not** mean the employer is not hiring. Measured 2026-08-10: of 10 companies previously written off as dead, **7 were alive** under a different slug or a different ATS (Notion, Ramp, Perplexity, Glean, Cresta, Runway, HuggingFace; several with 90+ open roles each). Always try 2–3 variants across every ATS before recording a miss, or you will silently drop entire employers.
 
 **While probing, record** the ATS per slug and how many role-family jobs each employer yields, so future runs can prioritize the productive ones.
+
+## The fixed scanner and machine-readable rosters
+
+Hand-copied slug lists drift and every ad-hoc script gets rewritten. The durable setup is:
+
+- `tools/roster.json`: about 1,000 live boards (Greenhouse, Ashby, Lever, Workable), plus a `workday` list (tenant, host, site name, verified flag) and an `oracle` list (Oracle HCM boards).
+- `tools/roster_extended.json`: about 7,200 more live boards (Greenhouse 3,873, Ashby 1,859, Lever 1,441) filtered from the public dataset at github.com/Riley-Dorrington/job-board-aggregator (MIT, see `NOTICE`), snapshot 2026-11-19. Boards come and go, so refresh it from that source now and then. Skip it with `--no-extended`.
+- `tools/profile.json` (copy from `tools/profile.template.json` or `tools/profile.example-ai.json`): your title words, exclusions and status flags. The scanner refuses to run without it.
+- `tools/harvest.py --since YYYY-MM-DD --out <dir>`: scans everything, filters, dedupes against `seen.tsv`, and writes `candidates.json` / `candidates.tsv` / `auto_rejected.tsv`. Measured 2026-11-19: about 7,900 boards and 247,000 postings in roughly 3 minutes, 18 survivors for a 2-day window. To add a company, edit the roster; do not write a throwaway script.
+
+The point of scanning the whole extended list every day is coverage: a posting that is new today on a board nobody remembered to add is exactly the one you would miss.
+
+## Where the roster ideas came from (all public)
+
+- **VC portfolio and jobs boards** (a16z portfolio, Sequoia jobs board): scrape company names, then probe ATS APIs with slug variants and verify the board belongs to the same company (match the board name or the company domain in a JD). Do not exclude whole industries up front, and do not skip already-public or acquired companies: they still hire. Result in one run: 1,079 deduped names, 455 verified boards, 517 with no public API. Sequoia's Consider-powered boards only load more rows on real scroll events; a script's `scrollIntoView` does not trigger it.
+- **YC**: the public dataset `https://yc-oss.github.io/api/companies/hiring.json` (updated daily) lists companies that are hiring. Same probe-and-verify method: 476 of about 1,470 verified, 880 had no public board (many use only workatastartup.com or a self-built page).
+- **Slug collisions are real.** About 100 YC and 107 VC probes hit a board with the right slug but the wrong company. Always verify the name before adding.
+
+## Oracle HCM boards (example: JPMorgan Chase)
+
+Some large employers (JPMorgan Chase among them) are on neither Greenhouse, Ashby nor Lever. Oracle's candidate-experience site has a public JSON API that needs no login:
+
+```
+GET https://<host>/hcmRestApi/resources/latest/recruitingCEJobRequisitions
+    ?onlyData=true&expand=requisitionList.secondaryLocations
+    &finder=findReqs;siteNumber=<SITE>,facetsList=LOCATIONS%3BCATEGORIES,limit=200,offset=N,sortBy=POSTING_DATES_DESC
+```
+
+- Up to 200 rows per page, newest first, so page until you hit rows older than the window.
+- Without `expand=requisitionList.secondaryLocations` the list is missing from the result.
+- Full JD: `.../recruitingCEJobRequisitionDetails?expand=all&onlyData=true&finder=ById;Id="<Id>",siteNumber=<SITE>`; the text is in `ExternalDescriptionStr`.
+- Add a board as `{ "co", "host", "site" }` under `oracle` in `roster.json`. `harvest.py` handles paging, the US filter and the title pre-filter; JPMorgan scans in about 16 seconds.
+
+## Workday at scale
+
+Workday is where most large non-tech employers post. `harvest.py` supports it through the `workday` list.
+
+- Endpoint: `POST https://<host>/wday/cxs/<tenant>/<site>/jobs` with a JSON body (`limit`, `offset`, `searchText`). Lists come back newest first with only a fuzzy "Posted N Days Ago", so page until the first old row.
+- **Rate limits are strict.** Roughly three requests in a row from one IP can return 429. The script spaces requests per host (1.3 s), backs off on 429, scans different hosts in parallel, and has a total time budget; boards it skips are printed, so a skipped board is visible, not silent.
+- **Site names cannot be discovered automatically** (the root path returns 406). Read them from the employer's careers-page links (`https://<tenant>.<wdN>.myworkdayjobs.com/<site>`). Guessing in bulk got 6 of 84 right and triggered the rate limit, so do not.
+- Record a `verified` flag per entry. Unverified entries are fine to keep; the script reports the ones it cannot reach.
+
+## JS-only career sites (example: TikTok / ByteDance)
+
+Some employers use a self-built, JavaScript-rendered site with no stable public API. These cannot be part of a daily scan. Do a manual pass with a browser tool when it matters: real clicks and scrolling are needed, filters may need the site's own location codes, and the site may show no post dates at all (here the creation time can be estimated from the high bits of the posting ID, `id >> 32` as Unix seconds). Log the result in `seen.tsv` like any other run, and say plainly in the report that the site is not covered automatically.
+
+## AI-forward Data Analyst titles (optional family)
+
+`profile.json` can enable a second title pattern (`da_family`) for Data Analyst, Product/Insights/Reporting/Business Analyst, BI and Decision Scientist roles. Those titles are kept only if the JD text itself mentions AI (`da_family.jd_terms`); otherwise they are auto-rejected with the reason logged, so ordinary report-factory DA roles do not flood the evaluation. This is a coarse filter (a company blurb with an AI slogan passes), so the rubric's Step C2 requires a human read of whether AI is real work in the responsibilities.

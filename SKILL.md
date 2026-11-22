@@ -11,7 +11,7 @@ Find **every** US job posting the candidate can genuinely do, judged **only** on
 
 ## Time window (how far back to look)
 
-The window is an argument the user passes when invoking the skill, e.g. `/jobmatch 24h`.
+The window is an argument the user passes when invoking the skill, e.g. `/jobmatch 24h` in Claude Code (`$jobmatch 24h` in Codex).
 
 | Argument | Window | Use when |
 |---|---|---|
@@ -38,6 +38,19 @@ The window is an argument the user passes when invoking the skill, e.g. `/jobmat
 - **Role keywords**: same directory, `JD_KEYWORDS.md`. Your role families and the real-world search terms per family.
 - **Workspace**: `<path-to-your-workspace>/`. Contains `seen.tsv` (dedupe ledger) and `reports/YYYY-MM-DD.md` (daily output).
 
+## First run: onboarding (do this when `facts.md` or `tools/profile.json` is missing)
+
+The skill works for any field, but it knows nothing about the user until they tell it. If the ledger or profile is missing, interview the user before searching, in this order, and write nothing the user has not confirmed:
+
+1. **Work authorization and location.** Citizen, permanent resident, visa (and whether sponsorship is needed); which states or cities, remote, willingness to relocate. This drives Step A of the rubric, so ask, do not assume.
+2. **Target roles.** The one to three kinds of job they want, and the real job titles employers use for them (not their own labels). Also titles they never want.
+3. **Industry.** It decides where to search: tech employers are mostly on Greenhouse, Ashby and Lever; healthcare, finance, retail and education mostly on Workday, iCIMS or Taleo; government on USAJobs (needs the user's own free API key). See the playbook's per-industry table.
+4. **Hard limits.** Degrees or licenses they hold or lack (CPA, RN, PE, PhD), and whether clearance or citizenship-only postings should be excluded.
+5. **Evidence for the facts ledger.** Ask for their resume, and for anything they have actually done that is not on it. Draft `facts.md` from it: one entry per skill, project, job, degree or certificate, each with a stable ID and a line saying what they actually did. Show the draft and have the user confirm or correct **every** entry; mark anything unconfirmed as unusable. Never invent or "improve" a claim.
+6. **Optional.** Companies they especially want to see, how often they will run it, and the resume variants they keep (so each match can name which to send).
+
+Then create `tools/profile.json` from `tools/profile.template.json` (or start from `tools/profile.example-ai.json`, which is the AI/data setup), write `JD_KEYWORDS.md` from answer 2, and choose or build a roster from answer 3.
+
 ## Workflow
 
 ### 1. Load ground truth
@@ -48,6 +61,7 @@ Read `facts.md` in full: every skill, project, and experience entry, each with a
 
 Follow [references/search-playbook.md](references/search-playbook.md). Requirements:
 
+- **Run the scanner first.** `python3 tools/harvest.py --since <window start YYYY-MM-DD> --out <folder>` scans every board in `tools/roster.json` (plus `tools/roster_extended.json`): Greenhouse, Ashby, Lever, Workable, Workday tenants and Oracle HCM boards. It applies the title, location and date filters, dedupes against `seen.tsv`, confirms Greenhouse `first_published` per job, and auto-rejects hard-exclusion rows (citizenship/clearance, required PhD, sales/management/intern titles, non-US, staffing reposts, duplicates). It writes `candidates.json` (survivors with full JD text), `candidates.tsv`, and `auto_rejected.tsv` (already in `seen.tsv` format; append it as is). **Read every survivor; do not cut by title guess or a top-N.** Your situation (title words to keep or drop, whether to exclude citizenship/clearance or required-PhD postings, US-only or not) lives in `tools/profile.json`; see First run below.
 - Cover **at least 3 distinct source types** per run (e.g. ATS APIs, web search, HN/aggregators). Rotate role families across days **to widen search coverage**, i.e. so under-searched families still get harvested, NOT to cap or balance the output. Every family the candidate qualifies in should be searched; if a family yields 8 qualifying jobs, all 8 are reported.
 - Collect **enough candidates to surface every qualifying job**, not a fixed number. Cast wide (aim for 30 to 50+ raw candidates across families) since strict scoring has heavy attrition. Under-collecting silently drops jobs the candidate could have applied to.
 - Prefer sources whose full JD text is fetchable (Greenhouse/Lever/Ashby). A snippet is never enough to evaluate.
@@ -65,7 +79,7 @@ For each candidate posting, fetch the **full JD**, then apply [references/evalua
 - **Ignore completely**: title seniority words (Junior/Senior/Staff/Lead/Principal), years-of-experience numbers. Record YOE in the report but never gate on it.
 - **Hard exclusions** (instant reject): work-authorization or clearance requirements the candidate doesn't meet; location outside where the candidate can/will work; a degree or license the candidate lacks as a stated requirement; staffing-agency spam or ghost reposts.
 - **Requirement mapping**: score every concrete required skill/responsibility as hit, partial, or missing, with each hit/partial citing fact IDs from the ledger. No fact ID, no credit.
-- **Qualify bar**: zero missing among required technical items. Partial credit allowed only with cited adjacent evidence. Preferred-item misses are fine but must be listed.
+- **Qualify bar**: zero missing among required technical items. Partial credit allowed only with cited adjacent evidence. **Conservative line:** if three or more required items are only partial and each partial rests on professional track record the candidate lacks (live users, production operations, organisation-wide influence), treat the posting as REJECT. Preferred-item misses are fine but must be listed.
 - Tier the survivors: **S (strong)**, all required items hit. **A (qualified)**, required items all at least partial.
 
 ### 4. Report
@@ -74,7 +88,7 @@ Write `reports/YYYY-MM-DD.md` using the format in [references/evaluation-rubric.
 
 ### 5. Log
 
-Append every *evaluated* posting (including rejects) to `seen.tsv`:
+Append every *evaluated* posting (including rejects) to `seen.tsv`, plus the contents of `auto_rejected.tsv` if you used the harvest script:
 `date<TAB>company<TAB>title<TAB>url<TAB>tier(S/A/REJECT)<TAB>one-line-reason`
 
 ### 6. Hand off

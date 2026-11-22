@@ -1,0 +1,16 @@
+{
+  "_help": "Everything about YOUR situation lives here. Regexes are case-insensitive Python regexes matched against the job TITLE (title_*) or the full JD text (da_family.jd_terms).",
+  "title_include": "(evaluat|\\beval(s)?\\b|red[- ]team|trust\\s*(&|and)?\\s*safety|model quality|forward[- ]deployed|\\bfde\\b|deployment strateg|\\bai engineer|\\bgen ?ai|generative ai|\\bllm|applied ai|agent|\\bmcp\\b|\\brag\\b|\\bai (developer|product engineer|implementation|solutions?|platform|architect|consultant)|customer engineer|data scientist|applied scientist|software engineer.{0,40}\\b(ai|ml|llm|agent|machine learning)\\b|\\b(ai|ml|llm|agent|machine learning)\\b.{0,40}(software engineer|developer)|(machine learning|ml) engineer|implementation engineer|deployment engineer|technical (solutions|consultant)|solutions? (architect|engineer)|research engineer|analytics engineer|member of technical staff)",
+  "title_exclude": "(sales engineer|pre-?sales|presales|account (executive|manager|director)|recruit|sourcer|marketing|counsel|attorney|legal|designer|accountant|payroll|talent|people partner|\\bhr\\b|investor|intern\\b|internship|business development|customer success|director|vice president|\\bvp\\b|head of|\\bsdr\\b|\\bbdr\\b|partnerships|technical writer|support specialist|hardware|electrical|mechanical|kernel|firmware|\\bsre\\b|devops|security engineer|infrastructure|data center|emea|apac|sales)",
+  "auto_reject_title": "\\b(director|vice president|vp|head of|manager|sales|account executive|recruit|intern|internship|solutions? engineer|solutions? architect|customer engineer|sdr|bdr|marketing|counsel|legal|designer|support|co-op|new grad)\\b",
+  "title_include_loose": "\\bai\\b|\\bml\\b|machine learning|data scien|analytics|applied|quant",
+  "da_family": {
+    "enabled": true,
+    "title": "(data analyst|analyst,? (data|analytics|insights)|data (and|&) analytics|analytics (analyst|specialist|consultant)|business intelligence|\\bbi (analyst|developer|engineer)|product analyst|insights? analyst|reporting analyst|business analyst|decision scien|data insights)",
+    "jd_terms": "\\b(ai|a\\.i\\.)\\b|artificial intelligence|\\bllms?\\b|large language model|generative|\\bgen ?ai\\b|\\bgpt\\b|chatgpt|claude|copilot|\\bprompt(s|ing)?\\b|agentic|\\bai[- ]agents?\\b|openai|anthropic|gemini|\\bnlp\\b|ai[- ](powered|driven|enabled|native|first|assisted)"
+  },
+  "us_only": true,
+  "exclude_citizenship_or_clearance": true,
+  "exclude_phd_required": true,
+  "exclude_staffing_reposts": true
+}

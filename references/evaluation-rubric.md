@@ -36,11 +36,19 @@ Reject immediately if the JD states any of:
    - One fact ID can support multiple requirements, but stretchy mappings (e.g. "led a negotiation" counted as "enterprise sales experience") must be labeled partial, not hit.
    - When honestly uncertain whether partial or missing, choose missing. Strictness bias is the contract.
 
+## Step C2: Optional "AI-forward Data Analyst" family
+
+For candidates without a formal job history in their target field, Data Analyst titles (Data Analyst, Product Analyst, BI, Insights, Reporting, Business Analyst) at companies that embrace AI can be a fallback route. Only keep those whose JD asks for AI. Three extra rules on top of Steps A and C:
+
+1. **The AI gate needs a human read.** A keyword pre-filter (`da_family.jd_terms` in `tools/profile.json`) only checks that the JD mentions AI at all. Judge whether AI is real work in the responsibilities (using LLMs to speed up analysis, building self-serve analytics agents, AI-product metrics and evals) or just a slogan in the company blurb. Slogan only: not S or A. Record "AI is only a slogan" as the reject reason.
+2. **Honest limits on the skill claims.** Advanced SQL (window functions, CTEs, multi-table joins) can be a hit if your ledger supports it. Query optimization is partial unless confirmed. Product-analysis tasks (funnels, retention, cohorts) with no project evidence are at most partial. A/B test analysis must not be credited from a test with no significance or unknown sample size. Warehouse names the candidate only touched in coursework (Snowflake, BigQuery) get no credit, not even partial.
+3. **Value note.** For each passing DA role, add a line "AI component" quoting the JD's AI responsibilities, so the candidate can judge whether the job produces AI work they can take with them.
+
 ## Step D: Verdict
 
 - **Tier S (strong)**: every required item is a hit; preferred items mostly at least partial. Apply today.
 - **Tier A (qualified)**: every required item at least partial, zero required items missing. Worth applying; gaps listed.
-- **REJECT**: any required technical item missing, or Step A tripped. Goes to `seen.tsv` with reason, never to the report's recommendation list.
+- **REJECT**: any required technical item missing, or Step A tripped. Also REJECT when three or more required items are only partial and each partial rests on professional track record the candidate lacks (live users, production operations, organisation-wide influence): that is a pile of stretches, not a match. Goes to `seen.tsv` with reason, never to the report's recommendation list.
 
 **Both S and A are applyable and both belong in the report's main list. There is NO cap on how many.** Tier is a strength signal for triage, not a filter. Do not create a "passed but not featured" bucket that hides qualifying jobs; if it cleared the bar and falls inside the requested time window (see Step A), it goes in the list. Only REJECTs and out-of-window postings stay out of the main list; REJECTs go to `seen.tsv` plus an optional sample section, and out-of-window qualifiers go to the `Just outside your window` section when the window ran thin. **Order the list freshest-first** (most recent post date at the top, since job-hunters think date-first); show the tier per row so the candidate can still weigh strength, but freshness drives the ordering. Never truncate the fresh-and-qualifying set.
 
